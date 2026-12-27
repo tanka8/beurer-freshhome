@@ -355,3 +355,16 @@ def test_a_socket_that_dies_instantly_does_not_reset_the_backoff(monkeypatch):
     assert delays[-1] > delays[0], (
         f"a socket that never held should escalate, got {delays}"
     )
+
+
+@pytest.mark.parametrize("device_id", ["6001941234567890", "1234E56789012345"])
+def test_a_device_id_that_is_valid_json_does_not_break_the_connection(hub, device_id):
+    """The first argument is the bare device id, and digits alone parse as a number."""
+    seen: list[dict] = []
+    hub.register(device_id, seen.append)
+    status = json.dumps({"function": "status", "deviceId": device_id, "power": 1})
+    frame = {"target": "ReceiveMessage", "arguments": [device_id, status]}
+
+    asyncio.run(hub._handle_text(json.dumps(frame) + const.RECORD_SEPARATOR, FakeWS()))
+
+    assert len(seen) == 1
