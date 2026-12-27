@@ -626,6 +626,8 @@ class BeurerHub:
                 frame = json.loads(chunk)
             except json.JSONDecodeError:
                 continue
+            if not isinstance(frame, dict):
+                continue
 
             if frame.get("type") == MSG_PING:
                 # SignalR's own keepalive, separate from the WebSocket-level ping
@@ -645,7 +647,9 @@ class BeurerHub:
                     continue
                 # The server echoes commands back on the same channel; only genuine
                 # status frames are state.
-                if payload.get("function") != "status":
+                # Every argument is tried, and the first is the bare device id: one made
+                # only of digits is valid JSON, and parses to a number.
+                if not isinstance(payload, dict) or payload.get("function") != "status":
                     continue
                 for callback in self._listeners.get(payload.get("deviceId"), []):
                     callback(payload)
